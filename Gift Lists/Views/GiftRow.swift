@@ -18,10 +18,24 @@ struct GiftRow: View {
             }
             #endif
             
-            Text(gift.title ?? "")
-                .privacySensitive()
+            VStack(alignment: .leading) {
+                Text(gift.title ?? "")
+                    .privacySensitive()
+                
+                if let claimSummary = gift.claimSummary {
+                    Text(claimSummary)
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+            }
             
             Spacer()
+            
+            #if !os(watchOS)
+            if gift.recipient?.isMe == true {
+                DirectShareIndicator(gift: gift)
+            }
+            #endif
             
             Text(gift.price ?? .nan, format: .currency(code: Locale.current.currencyID).precision(.fractionLength(0...2)))
                 .foregroundStyle(.secondary)
@@ -76,15 +90,25 @@ struct GiftRow: View {
         #endif
         #endif
         .swipeActions(edge: .trailing, allowsFullSwipe: true) {
-            Button("Delete", systemImage: "trash", role: .destructive) {
-                modelContext.delete(gift)
+            // A shared gift can only be left, never deleted, while it's still shared.
+            if !gift.isReadOnlyShared {
+                Button("Delete", systemImage: "trash", role: .destructive) {
+                    modelContext.delete(gift)
+                }
             }
         }
         #if !os(watchOS)
         .contextMenu {
             ShoppingLink(gift: gift)
-            Button("Delete", systemImage: "trash", role: .destructive) {
-                modelContext.delete(gift)
+            if gift.recipient?.isMe == true, SharingSync.isAvailable {
+                ItemShareButton(gift: gift)
+            }
+            if gift.isReadOnlyShared {
+                LeaveSharedGiftButton(gift: gift)
+            } else {
+                Button("Delete", systemImage: "trash", role: .destructive) {
+                    modelContext.delete(gift)
+                }
             }
         }
         .onScreenEntity(GiftEntity.self, id: gift.identifier)

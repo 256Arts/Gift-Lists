@@ -44,7 +44,7 @@ struct AddGiftIntent: AppIntent {
             title: title,
             sortOrder: nextSortOrder,
             price: price ?? 0,
-            status: status,
+            status: recipientModel?.isMe == true ? .idea : status,
             recipient: recipientModel,
             event: eventModel
         )

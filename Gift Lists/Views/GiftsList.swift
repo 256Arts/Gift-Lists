@@ -203,6 +203,10 @@ struct GiftsList: View {
         let hiddenStatuses = Set<Status>(storageValue: hiddenGiftStatusesValue)
         return gifts
             .filter { !hiddenStatuses.contains($0.status ?? .idea) }
+            #if os(watchOS)
+            // Someone else is getting it; nothing to do from the wrist.
+            .filter { $0.claimantName == nil }
+            #endif
             .filter { eventFilter == nil || eventFilter == $0.event }
             .matching(searchText)
             .sorted()

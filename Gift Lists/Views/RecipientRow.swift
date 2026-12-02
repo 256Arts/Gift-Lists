@@ -21,6 +21,8 @@ struct RecipientRow: View {
     @Binding var recipientName: String
     @Binding var editingRecipient: Recipient?
     
+    @State private var confirmingDelete = false
+    
     var body: some View {
         LabeledContent {
             HStack {
@@ -60,9 +62,18 @@ struct RecipientRow: View {
         }
         .accessibilityIdentifier("Recipient.\(recipient.name ?? "")")
         .swipeActions(edge: .trailing, allowsFullSwipe: true) {
-            Button("Delete", systemImage: "trash", role: .destructive) {
-                modelContext.delete(recipient)
+            #if os(watchOS)
+            // Leaving a shared wishlist needs the phone, Mac or Vision Pro app.
+            if !recipient.isLinkedToSharedWishlist {
+                Button("Delete", systemImage: "trash", role: .destructive) {
+                    modelContext.delete(recipient)
+                }
             }
+            #else
+            Button("Delete", systemImage: "trash", role: .destructive) {
+                requestDelete()
+            }
+            #endif
         }
         #if !os(watchOS)
         .contextMenu {
@@ -71,10 +82,42 @@ struct RecipientRow: View {
                 editingRecipient = recipient
             }
             Button("Delete", systemImage: "trash", role: .destructive) {
-                modelContext.delete(recipient)
+                requestDelete()
             }
         }
         .onScreenEntity(RecipientEntity.self, id: recipient.identifier)
+        .confirmationDialog("You're getting \(claimedCount) of their gifts.", isPresented: $confirmingDelete) {
+            Button("Delete", role: .destructive) { delete() }
+        } message: {
+            Text("Deleting them leaves their shared wishlist, and lets others claim those gifts.")
+        }
         #endif
     }
+    
+    #if !os(watchOS)
+    private var claimedCount: Int {
+        guard let owner = recipient.sharedOwnerID, SharingSync.isAvailable else { return 0 }
+        return SharingSync.shared.claimedCount(of: SharingSync.shared.liveGifts(from: owner))
+    }
+    
+    private func requestDelete() {
+        if claimedCount > 0 {
+            confirmingDelete = true
+        } else {
+            delete()
+        }
+    }
+    
+    /// A linked recipient leaves everything its wishlister shares before it goes.
+    private func delete() {
+        guard let owner = recipient.sharedOwnerID, SharingSync.isAvailable else {
+            modelContext.delete(recipient)
+            return
+        }
+        Task {
+            await SharingSync.shared.leaveEverything(from: owner)
+            modelContext.delete(recipient)
+        }
+    }
+    #endif
 }

@@ -45,8 +45,10 @@ struct ShoppingRow: View {
         }
         .accessibilityRemoveTraits(.isSelected)
         .swipeActions(edge: .trailing, allowsFullSwipe: true) {
-            Button("Delete", systemImage: "trash", role: .destructive) {
-                modelContext.delete(gift)
+            if !gift.isReadOnlyShared {
+                Button("Delete", systemImage: "trash", role: .destructive) {
+                    modelContext.delete(gift)
+                }
             }
         }
     }

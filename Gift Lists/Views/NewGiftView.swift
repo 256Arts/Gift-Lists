@@ -41,15 +41,9 @@ struct NewGiftView: View {
                     .keyboardType(.decimalPad)
                     #endif
                 
-                Picker("Status", selection: $status) {
-                    ForEach(Status.allCases) { status in
-                        Label {
-                            Text(status.localizedTitle)
-                        } icon: {
-                            status.icon
-                        }
-                        .tag(status)
-                    }
+                // The people giving a wishlist gift track its status, not the wishlister.
+                if recipient?.isMe != true {
+                    StatusPicker(status: $status)
                 }
                 
                 #if !os(watchOS)

@@ -86,8 +86,11 @@ enum Status: String, Codable, CaseIterable, Identifiable, Sendable {
 @Model
 final class Gift {
     
-    /// Stable identifier used to reference this gift from App Intents (Siri, Spotlight, Shortcuts).
-    var identifier: UUID?
+    /// Stable identifier used to reference this gift from App Intents (Siri, Spotlight, Shortcuts),
+    /// and — for a wishlist gift — the name of its shared CloudKit zone.
+    ///
+    /// Preserved on deletion so a history delete entry still says which zone to take down.
+    @Attribute(.preserveValueOnDeletion) var identifier: UUID?
     var title: String?
     var sortOrder: Int?
     var price: Double?
@@ -102,6 +105,23 @@ final class Gift {
     /// Stored rather than loaded from the page's image URL: link previews hand back image bytes, not
     /// a URL, retailer image URLs expire, and the widget can't load anything over the network.
     @Attribute(.externalStorage) var imageData: Data?
+
+    // MARK: Shared from someone else's wishlist (see Gift+Sharing.swift)
+
+    /// The wishlister's gift UUID, for a gift that came from a shared wishlist; also the dedupe key.
+    var sourceIdentifier: UUID?
+    /// Nil for gifts that aren't shared.
+    var sharedState: SharedState?
+    /// The wishlister's notes, read-only here.
+    var sourceNotes: String?
+    /// The wishlister's listed price, in `sourceCurrencyCode`.
+    var sourcePrice: Double?
+    var sourceCurrencyCode: String?
+    var isClaimedByMe: Bool?
+    /// Another gifter's name when they claimed it; nil if no one has, or I have.
+    var claimantName: String?
+    /// The other claimer's status, when they share their progress.
+    var claimantStatus: Status?
     
     /// Turns what someone typed or pasted into a web link, adding `https://` when it's left off.
     /// Returns nil for anything that isn't plausibly a web address.
@@ -240,12 +260,13 @@ extension [Gift] {
     /// The gifts still to buy for other people, in display order.
     ///
     /// The Shopping List tab and the Shopping List widget both read this, so the two can't drift
-    /// apart on what counts as "still to buy" — an idea, and not one on the user's own wishlist,
-    /// which is a list of things to be given rather than bought.
+    /// apart on what counts as "still to buy" — an idea, not one on the user's own wishlist (a list
+    /// of things to be given rather than bought), and not one another gifter has claimed.
     func shoppingList(for event: Event? = nil) -> [Gift] {
         filter { gift in
             gift.status == .idea
                 && gift.recipient?.name != Recipient.userName
+                && gift.claimantName == nil
                 && (event == nil || gift.event == event)
         }
         .sorted()

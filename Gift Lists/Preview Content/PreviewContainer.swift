@@ -49,6 +49,33 @@ let previewContainer: ModelContainer = {
         container.mainContext.insert(gift)
     }
     
+    // A wishlist shared with the user, in each claim state, plus one the wishlister removed.
+    let dad = Recipient(name: "Dad", sortOrder: 3)
+    dad.sharedOwnerID = "_previewOwner"
+    container.mainContext.insert(dad)
+    let shared: [(String, Double, Status, Gift.ClaimState, SharedState)] = [
+        ("Cordless Drill", 129, .idea, .available, .live),
+        ("Golf Balls", 40, .acquired, .mine, .live),
+        ("Coffee Grinder", 90, .idea, .taken(by: "Mom", status: .wrapped), .live),
+        ("Fishing Hat", 25, .inTransit, .mine, .deletedByOwner),
+    ]
+    for (index, item) in shared.enumerated() {
+        let gift = Gift(title: item.0, sortOrder: 20 + index, price: item.1, status: item.2, recipient: dad, event: holly)
+        gift.sourceIdentifier = UUID()
+        gift.sharedState = item.4
+        gift.sourcePrice = item.1
+        gift.sourceCurrencyCode = Locale.current.currencyID
+        gift.sourceNotes = index == 0 ? "The 18V one, not the 12V." : nil
+        switch item.3 {
+        case .available: break
+        case .mine: gift.isClaimedByMe = true
+        case .taken(let name, let status):
+            gift.claimantName = name
+            gift.claimantStatus = status
+        }
+        container.mainContext.insert(gift)
+    }
+    
     return container
 }()
 #endif

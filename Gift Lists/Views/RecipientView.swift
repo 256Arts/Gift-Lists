@@ -47,6 +47,16 @@ struct RecipientView: View {
                 }
             }
             
+            #if !os(watchOS)
+            if recipient.isLinkedToSharedWishlist, SharingSync.isAvailable {
+                Section {
+                    LeaveSharedWishlistButton(recipient: recipient)
+                } footer: {
+                    Text("Gifts \(recipient.name ?? "they") shares with you go here.")
+                }
+            }
+            #endif
+            
             Section {
                 LabeledContent("Spent") {
                     Text(spentTotal, format: .currency(code: Locale.current.currencyID).precision(.fractionLength(0...2)))

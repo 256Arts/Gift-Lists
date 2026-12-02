@@ -27,14 +27,23 @@ struct GiftView: View {
     var body: some View {
         List {
             Section {
-                TextField("Title", text: $title)
-                    #if os(iOS)
-                    .textInputAutocapitalization(.words)
-                    #endif
-                    #if !os(watchOS)
-                    .font(.largeTitle)
-                    #endif
-                    .privacySensitive()
+                if gift.isReadOnlyShared {
+                    // The wishlister's title; theirs to change.
+                    Text(gift.title ?? "")
+                        #if !os(watchOS)
+                        .font(.largeTitle)
+                        #endif
+                        .privacySensitive()
+                } else {
+                    TextField("Title", text: $title)
+                        #if os(iOS)
+                        .textInputAutocapitalization(.words)
+                        #endif
+                        #if !os(watchOS)
+                        .font(.largeTitle)
+                        #endif
+                        .privacySensitive()
+                }
                 
                 TextField("Price", value: $price, format: .currency(code: Locale.current.currencyID).precision(.fractionLength(0...2)))
                     #if os(iOS)
@@ -42,35 +51,37 @@ struct GiftView: View {
                     #endif
                     .privacySensitive()
                 
-                Picker("Status", selection: $status) {
-                    ForEach(Status.allCases) { status in
-                        Label {
-                            Text(status.localizedTitle)
-                        } icon: {
-                            status.icon
-                        }
-                        .tag(status)
-                    }
+                // The people giving a wishlist gift track its status, not the wishlister.
+                if gift.recipient?.isMe != true {
+                    StatusPicker(status: $status)
                 }
                 
                 #if !os(watchOS)
-                NotesAndLinkFields(notes: $notes, url: $gift.url, imageData: $gift.imageData, title: $title)
+                NotesAndLinkFields(notes: $notes, url: $gift.url, imageData: $gift.imageData, title: $title, showsLinkField: !gift.isReadOnlyShared)
                 #else
                 if !notes.isEmpty {
                     Text(notes)
                 }
                 #endif
             }
+            
+            if gift.isShared {
+                SharedGiftSection(gift: gift)
+            }
+            
             Section {
-                Picker("Recipient", selection: $gift.recipient) {
-                    Text("None")
-                        .tag(nil as Recipient?)
-                    
-                    Divider()
-                    
-                    ForEach(recipients) { recipient in
-                        Label(recipient.isMe ? "Me" : recipient.name ?? "", systemImage: recipient.isMe ? "person.crop.circle" : "")
-                            .tag(recipient as Recipient?)
+                // A shared gift belongs to its wishlister's recipient for as long as it's shared.
+                if !gift.isReadOnlyShared {
+                    Picker("Recipient", selection: $gift.recipient) {
+                        Text("None")
+                            .tag(nil as Recipient?)
+                        
+                        Divider()
+                        
+                        ForEach(recipients) { recipient in
+                            Label(recipient.isMe ? "Me" : recipient.name ?? "", systemImage: recipient.isMe ? "person.crop.circle" : "")
+                                .tag(recipient as Recipient?)
+                        }
                     }
                 }
                 
@@ -91,14 +102,26 @@ struct GiftView: View {
                 }
             }
             #if !os(watchOS)
+            if gift.recipient?.isMe == true, SharingSync.isAvailable {
+                ItemSharingSection(gift: gift)
+            }
+            
             Section {
                 ShoppingLink(gift: gift)
             }
             #endif
             Section {
-                Button("Delete", role: .destructive) {
-                    modelContext.delete(gift)
-                    dismiss()
+                if gift.isReadOnlyShared {
+                    #if !os(watchOS)
+                    LeaveSharedGiftButton(gift: gift) {
+                        dismiss()
+                    }
+                    #endif
+                } else {
+                    Button("Delete", role: .destructive) {
+                        modelContext.delete(gift)
+                        dismiss()
+                    }
                 }
             }
         }
@@ -117,10 +140,21 @@ struct GiftView: View {
             gift.title = newValue
         }
         .onChange(of: price) { _, newValue in
-            gift.price = price
+            // A shared gift's empty price (another currency) stays empty until it's actually edited.
+            if gift.price != nil || newValue != 0 {
+                gift.price = newValue
+            }
+        }
+        .onChange(of: gift.price) { _, newValue in
+            // A shared gift's price follows the wishlister's until the gifter edits it.
+            if let newValue, newValue != price { price = newValue }
         }
         .onChange(of: status) { _, newValue in
             gift.status = newValue
+        }
+        .onChange(of: gift.status) { _, newValue in
+            // Unclaiming resets the status from outside the picker.
+            status = newValue ?? .idea
         }
         .onChange(of: notes) { _, newValue in
             gift.notes = newValue

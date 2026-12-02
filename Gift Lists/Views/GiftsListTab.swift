@@ -353,6 +353,8 @@ struct GiftsListTab: View {
             Toggle("Show Countdown", systemImage: "timer", isOn: $showHolidayCountdown)
         }
         
+        ShareProgressToggle()
+        
         Section {
             StatusFilterMenu()
             

@@ -13,8 +13,15 @@
 			</array>
 		</dict>
 	</array>
+	<key>CKSharingSupported</key>
+	<true/>
 	<key>GADApplicationIdentifier</key>
 	<string>ca-app-pub-8282547272443688~2797072817</string>
+	<key>NSUserActivityTypes</key>
+	<array>
+		<string>com.jaydenirwin.holidaygiftslist.viewingGift</string>
+		<string>com.jaydenirwin.holidaygiftslist.viewingRecipient</string>
+	</array>
 	<key>SKAdNetworkItems</key>
 	<array>
 		<dict>
@@ -213,11 +220,6 @@
 			<key>SKAdNetworkIdentifier</key>
 			<string>3qcr597p9d.skadnetwork</string>
 		</dict>
-	</array>
-	<key>NSUserActivityTypes</key>
-	<array>
-		<string>com.jaydenirwin.holidaygiftslist.viewingGift</string>
-		<string>com.jaydenirwin.holidaygiftslist.viewingRecipient</string>
 	</array>
 	<key>UIBackgroundModes</key>
 	<array>

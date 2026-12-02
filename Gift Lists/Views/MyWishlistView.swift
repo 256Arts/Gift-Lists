@@ -25,6 +25,10 @@ struct MyWishlistView: View {
     
     var body: some View {
         List {
+            #if !os(watchOS)
+            WishlistSharingHeader()
+            #endif
+            
             ForEach((me?.gifts ?? []).matching(searchText).sorted()) { gift in
                 GiftRow(gift: gift, showStatus: false)
             }
@@ -56,6 +60,15 @@ struct MyWishlistView: View {
         .headerProminence(.increased)
         .navigationTitle("My Wishlist")
         .searchable(text: $searchText, prompt: "Gifts and Notes")
+        #if !os(watchOS)
+        .toolbar {
+            if SharingSync.isAvailable, !(me?.gifts ?? []).isEmpty {
+                ToolbarItem(placement: .primaryAction) {
+                    WishlistShareButton()
+                }
+            }
+        }
+        #endif
         .sheet(isPresented: $showingNewGift) {
             NavigationStack {
                 NewGiftView(recipient: me, sortOrder: newGiftSortOrder)

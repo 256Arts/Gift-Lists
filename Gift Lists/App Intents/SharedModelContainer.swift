@@ -1,3 +1,4 @@
+import Foundation
 import SwiftData
 
 /// The single source of truth for the app's persistent store.
@@ -13,6 +14,10 @@ let sharedModelContainer: ModelContainer = {
         return ScreenshotMode.container
     }
     #if (targetEnvironment(simulator) || os(macOS)) && DEBUG
+    // `-useRealStore` opts a Debug run into the real store, to test iCloud sharing by hand.
+    if ProcessInfo.processInfo.arguments.contains("-useRealStore") {
+        return try! GiftListsStore.makeContainer(for: .app)
+    }
     return previewContainer
     #else
     return try! GiftListsStore.makeContainer(for: .app)

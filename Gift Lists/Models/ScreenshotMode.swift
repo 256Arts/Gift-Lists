@@ -210,6 +210,16 @@ enum ScreenshotMode {
         ]
         // The details shot shows the link field filled in.
         gifts.first { $0.title == featuredGiftTitle }?.url = URL(string: "https://www.breville.com/us/en/products/espresso/bes876.html")
+        // Holly shares her wishlist. Off the walk's path, and every gift stays on whichever lists it
+        // was on — the Fleece Blanket idea is still unclaimed, so the Shopping List is unchanged.
+        holly.sharedOwnerID = "_screenshotOwner"
+        for gift in gifts where gift.recipient === holly {
+            gift.sourceIdentifier = UUID()
+            gift.sharedState = .live
+            gift.sourcePrice = gift.price
+            gift.sourceCurrencyCode = Locale.current.currencyID
+            gift.isClaimedByMe = gift.status != .idea
+        }
         for gift in gifts {
             context.insert(gift)
         }

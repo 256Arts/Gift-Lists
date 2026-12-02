@@ -13,6 +13,8 @@ final class Recipient {
     var birthday: Date?
     var spendGoal: Double?
     var gifts: [Gift]?
+    /// The wishlister's CloudKit user record name, linking this recipient to everything they share.
+    var sharedOwnerID: String?
     
     var isMe: Bool {
         name == Recipient.userName

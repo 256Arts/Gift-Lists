@@ -9,6 +9,12 @@ import AdmobSwiftUI
 @main
 struct GiftListsApp: App {
     
+    #if os(macOS)
+    @NSApplicationDelegateAdaptor(SharingAppDelegate.self) private var appDelegate
+    #else
+    @UIApplicationDelegateAdaptor(SharingAppDelegate.self) private var appDelegate
+    #endif
+    
     init() {
         // Before the scene touches `sharedModelContainer`, so the store's CloudKit setup is heard.
         CloudSync.shared.start()
@@ -55,6 +61,11 @@ struct GiftListsApp: App {
                     guard !ScreenshotMode.isActive else { return }
                     await WidgetRefresh.observeSaves()
                 }
+                .task {
+                    // Does nothing in previews, screenshot runs, or on the in-memory simulator store.
+                    await SharingSync.shared.start()
+                }
+                .sharingPresentation()
                 .alert("Event Intro", isPresented: $showingEvent) {
                     Button("OK") { }
                 } message: {
@@ -95,6 +106,8 @@ struct GiftListsApp: App {
                 
                 StatusFilterMenu()
                 
+                ShareProgressToggle()
+                
                 Picker("Recipient Shows", systemImage: "person", selection: $recipientSummaryInfoValue) {
                     ForEach(RecipientSummaryInfo.allCases) { info in
                         Text(info.localizedTitle)
@@ -114,6 +127,7 @@ struct GiftListsApp: App {
         .onChange(of: scenePhase) { _, phase in
             switch phase {
             case .active:
+                SharingSync.shared.becameActive()
                 Task {
                     await biometrics.authenticate()
                     // After unlocking, so the Face ID sheet can't swallow the tracking prompt

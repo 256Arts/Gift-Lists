@@ -12,6 +12,8 @@ struct NotesAndLinkFields: View {
     @Binding var imageData: Data?
     /// Filled from the link's preview, but only while it's empty.
     @Binding var title: String
+    /// Off for a gift shared from someone's wishlist, whose link is theirs to set.
+    var showsLinkField = true
 
     @State private var linkText: String
     @State private var previewTask: Task<Void, Never>?
@@ -19,7 +21,8 @@ struct NotesAndLinkFields: View {
 
     private enum Field { case notes, link }
 
-    init(notes: Binding<String>, url: Binding<URL?>, imageData: Binding<Data?>, title: Binding<String>) {
+    init(notes: Binding<String>, url: Binding<URL?>, imageData: Binding<Data?>, title: Binding<String>, showsLinkField: Bool = true) {
+        self.showsLinkField = showsLinkField
         _notes = notes
         _url = url
         _imageData = imageData
@@ -28,7 +31,7 @@ struct NotesAndLinkFields: View {
     }
 
     private var showsLink: Bool {
-        !notes.isEmpty || !linkText.isEmpty || focus != nil
+        showsLinkField && (!notes.isEmpty || !linkText.isEmpty || focus != nil)
     }
 
     var body: some View {
